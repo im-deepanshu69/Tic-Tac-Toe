@@ -1,20 +1,24 @@
+// ============================================================
+// TicTacToe.java — Complete Game (UC1 through UC10)
+// ============================================================
+
 import java.util.Random;
 import java.util.Scanner;
 
 public class TicTacToe {
 
     // ── Shared game state ──────────────────────────────────────────
-    static char[][] board = new char[3][3];
-    static int currentPlayer;
-    static char[] playerSymbol = new char[2];
+    static char[][] board        = new char[3][3];
+    static int      currentPlayer;
+    static char[]   playerSymbol  = new char[2];
+    static boolean  isHumanTurn   = true;
+    static boolean  gameOver      = false;
 
     // ── UC1: Initialise board ──────────────────────────────────────
     static void initBoard() {
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
                 board[i][j] = '-';
-            }
-        }
     }
 
     // ── UC1: Display board ─────────────────────────────────────────
@@ -23,9 +27,8 @@ public class TicTacToe {
         System.out.println("  +" + "---+".repeat(3));
         for (int i = 0; i < 3; i++) {
             System.out.print("  |");
-            for (int j = 0; j < 3; j++) {
+            for (int j = 0; j < 3; j++)
                 System.out.print(" " + board[i][j] + " |");
-            }
             System.out.println();
             System.out.println("  +" + "---+".repeat(3));
         }
@@ -34,18 +37,10 @@ public class TicTacToe {
     // ── UC2: Random toss — assign symbols and starting player ──────
     static void performToss() {
         Random rand = new Random();
-        int toss = rand.nextInt(2); // 0 or 1
-
-        if (toss == 0) {
-            currentPlayer = 0;       // Player 1 starts
-            playerSymbol[0] = 'X';
-            playerSymbol[1] = 'O';
-        } else {
-            currentPlayer = 1;       // Player 2 (computer) starts
-            playerSymbol[0] = 'O';
-            playerSymbol[1] = 'X';
-        }
-
+        int toss = rand.nextInt(2);
+        if (toss == 0) { currentPlayer = 0; playerSymbol[0] = 'X'; playerSymbol[1] = 'O'; }
+        else           { currentPlayer = 1; playerSymbol[0] = 'O'; playerSymbol[1] = 'X'; }
+        isHumanTurn = (currentPlayer == 0);
         System.out.println("Toss result: Player " + (currentPlayer + 1) + " goes first!");
         System.out.println("Player 1 = " + playerSymbol[0] + "  |  Computer = " + playerSymbol[1]);
     }
@@ -54,15 +49,12 @@ public class TicTacToe {
     static int getPlayerInput() {
         Scanner sc = new Scanner(System.in);
         System.out.print("Enter slot (1-9): ");
-        int slot = sc.nextInt();
-        return slot;
+        return sc.nextInt();
     }
 
     // ── UC4: Convert slot (1–9) to row and column indices ──────────
     static int[] getRowCol(int slot) {
-        int row = (slot - 1) / 3;
-        int col = (slot - 1) % 3;
-        return new int[] { row, col };
+        return new int[] { (slot - 1) / 3, (slot - 1) % 3 };
     }
 
     // ── UC5: Validate move — bounds + occupancy ────────────────────
@@ -88,34 +80,91 @@ public class TicTacToe {
     static void computerMove() {
         Random rand = new Random();
         int row, col;
-
         do {
-            int slot = rand.nextInt(9) + 1;   // 1–9
-            int[] pos = getRowCol(slot);       // UC4 reused
+            int slot  = rand.nextInt(9) + 1;
+            int[] pos = getRowCol(slot);
             row = pos[0];
             col = pos[1];
-        } while (!isValidMove(row, col));      // UC5 reused
-
-        placeMark(row, col, playerSymbol[1]);  // UC6 reused
+        } while (!isValidMove(row, col));
+        placeMark(row, col, playerSymbol[1]);
         System.out.println("Computer placed at [" + row + "][" + col + "]");
+    }
+
+    // ── UC9: Check all rows, columns, and diagonals for a win ──────
+    static boolean hasWon(char symbol) {
+        // Rows
+        for (int i = 0; i < 3; i++)
+            if (board[i][0] == symbol && board[i][1] == symbol && board[i][2] == symbol)
+                return true;
+        // Columns
+        for (int j = 0; j < 3; j++)
+            if (board[0][j] == symbol && board[1][j] == symbol && board[2][j] == symbol)
+                return true;
+        // Main diagonal
+        if (board[0][0] == symbol && board[1][1] == symbol && board[2][2] == symbol)
+            return true;
+        // Anti-diagonal
+        if (board[0][2] == symbol && board[1][1] == symbol && board[2][0] == symbol)
+            return true;
+        return false;
+    }
+
+    // ── UC10: Detect draw — no empty cells remain ──────────────────
+    static boolean isDraw() {
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++)
+                if (board[r][c] == '-')
+                    return false;
+        return true;
+    }
+
+    // ── UC8: Continuous turn-based game loop ───────────────────────
+    static void gameLoop() {
+        while (!gameOver) {
+            displayBoard();
+
+            if (isHumanTurn) {
+                System.out.println("--- Player 1's turn (" + playerSymbol[0] + ") ---");
+                int slot;
+                int[] pos;
+                do {
+                    slot = getPlayerInput();
+                    pos  = getRowCol(slot);
+                } while (!isValidMove(pos[0], pos[1]));
+                placeMark(pos[0], pos[1], playerSymbol[0]);
+
+                if (hasWon(playerSymbol[0])) {
+                    displayBoard();
+                    System.out.println("Player 1 wins!");
+                    gameOver = true;
+                    continue;
+                }
+            } else {
+                System.out.println("--- Computer's turn (" + playerSymbol[1] + ") ---");
+                computerMove();
+
+                if (hasWon(playerSymbol[1])) {
+                    displayBoard();
+                    System.out.println("Computer wins!");
+                    gameOver = true;
+                    continue;
+                }
+            }
+
+            if (isDraw()) {
+                displayBoard();
+                System.out.println("It's a draw!");
+                gameOver = true;
+            }
+
+            isHumanTurn = !isHumanTurn;
+        }
     }
 
     // ── Main ───────────────────────────────────────────────────────
     public static void main(String[] args) {
-        initBoard();       // UC1
-        displayBoard();    // UC1
-        performToss();     // UC2
-
-        // Human move (UC3 → UC6)
-        int slot = getPlayerInput();           // UC3
-        int[] pos = getRowCol(slot);           // UC4
-        if (isValidMove(pos[0], pos[1])) {     // UC5
-            placeMark(pos[0], pos[1], playerSymbol[currentPlayer]); // UC6
-            displayBoard();
-        }
-
-        // Computer move (UC7)
-        computerMove();
-        displayBoard();
+        initBoard();     // UC1
+        performToss();   // UC2
+        gameLoop();      // UC8 → calls UC3-UC7, UC9, UC10 inside
     }
 }
